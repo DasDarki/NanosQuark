@@ -2817,7 +2817,7 @@ checksum = "d55d956fa96f5ec02be2e13af0e20391a5aa83d6a074e3ad368959d0fab299ea"
 
 [[package]]
 name = "quark"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mlua",
  "quark-compression",
@@ -2841,7 +2841,7 @@ dependencies = [
 
 [[package]]
 name = "quark-compression"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "brotli",
  "flate2",
@@ -2855,7 +2855,7 @@ dependencies = [
 
 [[package]]
 name = "quark-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ipnet",
  "libc",
@@ -2867,7 +2867,7 @@ dependencies = [
 
 [[package]]
 name = "quark-crypto"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -2900,7 +2900,7 @@ dependencies = [
 
 [[package]]
 name = "quark-formats"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ciborium",
  "csv",
@@ -2921,7 +2921,7 @@ dependencies = [
 
 [[package]]
 name = "quark-image"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "image",
  "mlua",
@@ -2930,7 +2930,7 @@ dependencies = [
 
 [[package]]
 name = "quark-locale"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fluent-bundle",
  "fluent-langneg 0.14.2",
@@ -2942,7 +2942,7 @@ dependencies = [
 
 [[package]]
 name = "quark-math"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "delaunator",
  "earcutr",
@@ -2957,7 +2957,7 @@ dependencies = [
 
 [[package]]
 name = "quark-messaging"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-nats",
  "bytes",
@@ -2973,7 +2973,7 @@ dependencies = [
 
 [[package]]
 name = "quark-net"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "brotli",
  "bytes",
@@ -3003,7 +3003,7 @@ dependencies = [
 
 [[package]]
 name = "quark-random"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fastnoise-lite",
  "getrandom 0.4.3",
@@ -3013,7 +3013,7 @@ dependencies = [
 
 [[package]]
 name = "quark-redis"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "futures-util",
  "mlua",
@@ -3025,7 +3025,7 @@ dependencies = [
 
 [[package]]
 name = "quark-spatial"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mlua",
  "quark-core",
@@ -3033,7 +3033,7 @@ dependencies = [
 
 [[package]]
 name = "quark-testing"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mlua",
  "quark-core",
@@ -3041,7 +3041,7 @@ dependencies = [
 
 [[package]]
 name = "quark-text"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aho-corasick",
  "deunicode",
@@ -3057,7 +3057,7 @@ dependencies = [
 
 [[package]]
 name = "quark-time"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jiff",
  "mlua",
@@ -3067,7 +3067,7 @@ dependencies = [
 
 [[package]]
 name = "quark-utilities"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "getrandom 0.4.3",
  "jiff",
@@ -3078,7 +3078,7 @@ dependencies = [
 
 [[package]]
 name = "quark-worker"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mlua",
  "quark-core",
