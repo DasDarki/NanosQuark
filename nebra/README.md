@@ -35,7 +35,50 @@ local formula = Quark.Math.Compile("2 * x + 1")
 local value = formula({ x = 3 })
 ```
 
-Requires Nebra 0.5.13 or newer.
+Requires Nebra 0.6.0 or newer.
+
+## Async functions
+
+Every Quark function with an optional callback can be awaited, options that are not needed can be left out. A failure gives `nil` and a message, as in the calls without a callback:
+
+```lua
+async function findPlayer(id: string): any
+    local response, message = await Quark.HTTP.Get("https://api.example.com/players/" .. id)
+    if response == nil then
+        error(message)
+    end
+
+    return response:Json()
+end
+```
+
+With a callback the functions return a `QuarkTask` that can be cancelled:
+
+```lua
+local task = Quark.HTTP.Get("https://api.example.com/", function(response: QuarkHTTPClientResponse?, message: string?): void
+    print(response?.Status ?? message)
+end)
+task:Cancel()
+```
+
+Redis methods with any number of arguments, such as `ListPush`, can be awaited with up to four of them. Use `Quark.Await` for more.
+
+### HTTP handlers
+
+A handler has to send its response before it returns, and an `async` function returns at its first `await`. Do not pass one to `server:Get` directly, the request would be answered with 500. Let the handler wait for it with `Quark.Await`:
+
+```lua
+async function login(request: QuarkHTTPRequest, response: QuarkHTTPResponse): void
+    local valid = await Quark.Crypto.PasswordVerify(request:Json().password, storedHash)
+    response:Json({ ok = valid })
+end
+
+server:Post("/login", function(request: QuarkHTTPRequest, response: QuarkHTTPResponse): void
+    Quark.Await(login, request, response)
+end)
+```
+
+An error raised in `login` after an `await` is logged, and the request is only answered with 504 when the `Timeout` of the server is over. Send a response for failures you expect.
 
 ## Regenerating
 
@@ -46,6 +89,13 @@ python3 tools/nebra-types/generate.py
 ```
 
 `python3 tools/nebra-types/generate.py --check` fails when the declarations are out of date.
+
+`tools/nebra-types/check` is a Nebra project that uses the declarations. It is compiled and then run against the built module with the test host:
+
+```bash
+cd tools/nebra-types/check && nebra install && nebra build && cd ../../..
+target/test-host/host tools/test-host/host.lua target/release tools/nebra-types/check/out 30
+```
 
 ## Publishing
 

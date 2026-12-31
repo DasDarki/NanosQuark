@@ -152,7 +152,8 @@ function Crypto.HMAC(algorithm, key, data, format) end
 ---@param data QuarkBinary
 ---@param mac string
 ---@param format? QuarkCryptoFormat
----@return boolean
+---@return boolean?
+---@return string? message
 function Crypto.HMACVerify(algorithm, key, data, mac, format) end
 
 ---@param key QuarkBinary

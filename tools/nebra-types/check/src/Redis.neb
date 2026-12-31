@@ -1,0 +1,23 @@
+export async function useRedis(redis: QuarkRedisClient, limiter: QuarkSharedRateLimiter, cache: QuarkSharedCache): (string?, number?)
+  local stored, storeMessage = await redis:Set("name", "Frodo", { EX = 60 })
+  print(stored, storeMessage)
+  local name = await redis:Get("name")
+  local pushed = await redis:ListPush("names", "Sam", "Merry")
+  await redis:Delete("name")
+  local entries = await redis:StreamRange("events")
+  if entries ~= nil then
+    print(entries[1].ID)
+  end
+
+  local allowed, retryAfter, remaining = await limiter:Take("player")
+  print(allowed, retryAfter, remaining)
+  local cached, cacheMessage = await cache:GetOrSet("key", function(key: any): any
+    return key
+  end)
+  print(cached, cacheMessage)
+  local task = redis:ListPush("names", "Pippin", function(length: number?, message: string?): void
+    print(length, message)
+  end)
+  print(task:IsDone())
+  return name, pushed
+end

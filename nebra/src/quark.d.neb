@@ -85,7 +85,7 @@ declare class QuarkPromise
     function Catch(on_rejected: (any) -> ...any): QuarkPromise
     function Finally(callback: () -> void): QuarkPromise
     --- Rejects a pending promise and cancels its native task.
-    function Cancel(reason: any): boolean
+    function Cancel(reason: any?): boolean
     function GetState(): string
 end
 
@@ -195,17 +195,25 @@ end
 
 @side(server)
 declare interface QuarkCompressionModule
+    function Compress(algorithm: string, data: string | QuarkBuffer, callback: (string?, string?) -> void): QuarkTask
+    function Compress(algorithm: string, data: string | QuarkBuffer, options: { Level: number? }?, callback: (string?, string?) -> void): QuarkTask
     --- @return message
-    function Compress(algorithm: string, data: string | QuarkBuffer, options: { Level: number? }?, callback: function?): (string?, string?)
+    function Compress(algorithm: string, data: string | QuarkBuffer, options: { Level: number? }?): (string?, string?)
+    function Decompress(algorithm: string, data: string | QuarkBuffer, callback: (string?, string?) -> void): QuarkTask
+    function Decompress(algorithm: string, data: string | QuarkBuffer, options: { MaxSize: number? }?, callback: (string?, string?) -> void): QuarkTask
     --- @return message
-    function Decompress(algorithm: string, data: string | QuarkBuffer, options: { MaxSize: number? }?, callback: function?): (string?, string?)
+    function Decompress(algorithm: string, data: string | QuarkBuffer, options: { MaxSize: number? }?): (string?, string?)
     function Detect(data: string | QuarkBuffer): string?
     function Algorithms(): string[]
     function Stream(algorithm: string, options: { Mode: string?, Level: number?, MaxSize: number? }?): QuarkCompressionStream
+    function CompressFile(algorithm: string, source: string, target: string, callback: ({ Input: number, Output: number }?, string?) -> void): QuarkTask
+    function CompressFile(algorithm: string, source: string, target: string, options: { Level: number? }?, callback: ({ Input: number, Output: number }?, string?) -> void): QuarkTask
     --- @return message
-    function CompressFile(algorithm: string, source: string, target: string, options: { Level: number? }?, callback: function?): ({ Input: number, Output: number }?, string?)
+    function CompressFile(algorithm: string, source: string, target: string, options: { Level: number? }?): ({ Input: number, Output: number }?, string?)
+    function DecompressFile(algorithm: string, source: string, target: string, callback: ({ Input: number, Output: number }?, string?) -> void): QuarkTask
+    function DecompressFile(algorithm: string, source: string, target: string, options: { MaxSize: number? }?, callback: ({ Input: number, Output: number }?, string?) -> void): QuarkTask
     --- @return message
-    function DecompressFile(algorithm: string, source: string, target: string, options: { MaxSize: number? }?, callback: function?): ({ Input: number, Output: number }?, string?)
+    function DecompressFile(algorithm: string, source: string, target: string, options: { MaxSize: number? }?): ({ Input: number, Output: number }?, string?)
 end
 
 --- An archive entry.
@@ -223,12 +231,18 @@ end
 --- Zip and Tar archives in memory.
 @side(server)
 declare interface QuarkArchiveModule
+    function Create(entries: { [any]: any }, callback: (string?, string?) -> void): QuarkTask
+    function Create(entries: { [any]: any }, options: { Method: string?, Level: number?, Password: string?, Encryption: string?, Compression: string? }?, callback: (string?, string?) -> void): QuarkTask
     --- @return message
-    function Create(entries: { [any]: any }, options: { Method: string?, Level: number?, Password: string?, Encryption: string?, Compression: string? }?, callback: function?): (string?, string?)
+    function Create(entries: { [any]: any }, options: { Method: string?, Level: number?, Password: string?, Encryption: string?, Compression: string? }?): (string?, string?)
+    function Extract(archive: string | QuarkBuffer, callback: (QuarkArchiveEntry[]?, string?) -> void): QuarkTask
+    function Extract(archive: string | QuarkBuffer, options: { MaxSize: number?, Password: string? }?, callback: (QuarkArchiveEntry[]?, string?) -> void): QuarkTask
     --- @return message
-    function Extract(archive: string | QuarkBuffer, options: { MaxSize: number?, Password: string? }?, callback: function?): (QuarkArchiveEntry[]?, string?)
+    function Extract(archive: string | QuarkBuffer, options: { MaxSize: number?, Password: string? }?): (QuarkArchiveEntry[]?, string?)
+    function List(archive: string | QuarkBuffer, callback: (QuarkArchiveEntry[]?, string?) -> void): QuarkTask
+    function List(archive: string | QuarkBuffer, options: { Password: string? }?, callback: (QuarkArchiveEntry[]?, string?) -> void): QuarkTask
     --- @return message
-    function List(archive: string | QuarkBuffer, options: { Password: string? }?, callback: function?): (QuarkArchiveEntry[]?, string?)
+    function List(archive: string | QuarkBuffer, options: { Password: string? }?): (QuarkArchiveEntry[]?, string?)
 end
 
 @side(server)
@@ -282,25 +296,40 @@ declare interface QuarkCryptoModule
     function Hasher(algorithm: string): QuarkHasher
     function HMAC(algorithm: string, key: string | QuarkBuffer, data: string | QuarkBuffer, format: string?): string
     --- Constant time comparison.
-    function HMACVerify(algorithm: string, key: string | QuarkBuffer, data: string | QuarkBuffer, mac: string, format: string?): boolean
-    function HKDF(key: string | QuarkBuffer, options: ({ Algorithm: string?, Salt: (string | QuarkBuffer)?, Info: (string | QuarkBuffer)?, Length: number?, Format: string? })?): string
     --- @return message
-    function PBKDF2(password: string | QuarkBuffer, salt: string | QuarkBuffer, options: { Algorithm: string?, Iterations: number?, Length: number?, Format: string? }?, callback: function?): (string?, string?)
+    function HMACVerify(algorithm: string, key: string | QuarkBuffer, data: string | QuarkBuffer, mac: string, format: string?): (boolean?, string?)
+    function HKDF(key: string | QuarkBuffer, options: ({ Algorithm: string?, Salt: (string | QuarkBuffer)?, Info: (string | QuarkBuffer)?, Length: number?, Format: string? })?): string
+    function PBKDF2(password: string | QuarkBuffer, salt: string | QuarkBuffer, callback: (string?, string?) -> void): QuarkTask
+    function PBKDF2(password: string | QuarkBuffer, salt: string | QuarkBuffer, options: { Algorithm: string?, Iterations: number?, Length: number?, Format: string? }?, callback: (string?, string?) -> void): QuarkTask
+    --- @return message
+    function PBKDF2(password: string | QuarkBuffer, salt: string | QuarkBuffer, options: { Algorithm: string?, Iterations: number?, Length: number?, Format: string? }?): (string?, string?)
+    --- Password hash in PHC format.
+    function Argon2Hash(password: string | QuarkBuffer, callback: (string?, string?) -> void): QuarkTask
+    --- Password hash in PHC format.
+    function Argon2Hash(password: string | QuarkBuffer, options: { Variant: string?, MemoryCost: number?, TimeCost: number?, Parallelism: number? }?, callback: (string?, string?) -> void): QuarkTask
     --- Password hash in PHC format.
     --- @return message
-    function Argon2Hash(password: string | QuarkBuffer, options: { Variant: string?, MemoryCost: number?, TimeCost: number?, Parallelism: number? }?, callback: function?): (string?, string?)
+    function Argon2Hash(password: string | QuarkBuffer, options: { Variant: string?, MemoryCost: number?, TimeCost: number?, Parallelism: number? }?): (string?, string?)
+    function BcryptHash(password: string | QuarkBuffer, callback: (string?, string?) -> void): QuarkTask
+    function BcryptHash(password: string | QuarkBuffer, options: { Cost: number? }?, callback: (string?, string?) -> void): QuarkTask
     --- @return message
-    function BcryptHash(password: string | QuarkBuffer, options: { Cost: number? }?, callback: function?): (string?, string?)
+    function BcryptHash(password: string | QuarkBuffer, options: { Cost: number? }?): (string?, string?)
+    function ScryptHash(password: string | QuarkBuffer, callback: (string?, string?) -> void): QuarkTask
+    function ScryptHash(password: string | QuarkBuffer, options: { LogN: number?, R: number?, P: number? }?, callback: (string?, string?) -> void): QuarkTask
     --- @return message
-    function ScryptHash(password: string | QuarkBuffer, options: { LogN: number?, R: number?, P: number? }?, callback: function?): (string?, string?)
+    function ScryptHash(password: string | QuarkBuffer, options: { LogN: number?, R: number?, P: number? }?): (string?, string?)
+    function PasswordVerify(password: string | QuarkBuffer, hash: string, callback: (boolean?, string?) -> void): QuarkTask
     --- @return message
-    function PasswordVerify(password: string | QuarkBuffer, hash: string, callback: function?): (boolean?, string?)
+    function PasswordVerify(password: string | QuarkBuffer, hash: string): (boolean?, string?)
+    function Argon2Verify(password: string | QuarkBuffer, hash: string, callback: (boolean?, string?) -> void): QuarkTask
     --- @return message
-    function Argon2Verify(password: string | QuarkBuffer, hash: string, callback: function?): (boolean?, string?)
+    function Argon2Verify(password: string | QuarkBuffer, hash: string): (boolean?, string?)
+    function BcryptVerify(password: string | QuarkBuffer, hash: string, callback: (boolean?, string?) -> void): QuarkTask
     --- @return message
-    function BcryptVerify(password: string | QuarkBuffer, hash: string, callback: function?): (boolean?, string?)
+    function BcryptVerify(password: string | QuarkBuffer, hash: string): (boolean?, string?)
+    function ScryptVerify(password: string | QuarkBuffer, hash: string, callback: (boolean?, string?) -> void): QuarkTask
     --- @return message
-    function ScryptVerify(password: string | QuarkBuffer, hash: string, callback: function?): (boolean?, string?)
+    function ScryptVerify(password: string | QuarkBuffer, hash: string): (boolean?, string?)
     --- Returns nonce .. ciphertext .. tag.
     function AESEncrypt(key: string | QuarkBuffer, plaintext: string | QuarkBuffer, associated_data: (string | QuarkBuffer)?): string
     --- @return message
@@ -309,7 +338,9 @@ declare interface QuarkCryptoModule
     function XChaCha20Encrypt(key: string | QuarkBuffer, plaintext: string | QuarkBuffer, associated_data: (string | QuarkBuffer)?): string
     --- @return message
     function XChaCha20Decrypt(key: string | QuarkBuffer, ciphertext: string | QuarkBuffer, associated_data: (string | QuarkBuffer)?): (string?, string?)
-    function GenerateKeyPair(algorithm: string, options: { Bits: number? }?, callback: function?): (QuarkPrivateKey, QuarkPublicKey)
+    function GenerateKeyPair(algorithm: string, callback: (QuarkPrivateKey, QuarkPublicKey) -> void): QuarkTask
+    function GenerateKeyPair(algorithm: string, options: { Bits: number? }?, callback: (QuarkPrivateKey, QuarkPublicKey) -> void): QuarkTask
+    function GenerateKeyPair(algorithm: string, options: { Bits: number? }?): (QuarkPrivateKey, QuarkPublicKey)
     --- @return message
     function ImportPrivateKey(data: string | QuarkBuffer, algorithm_or_options: (string | { Algorithm: string?, Password: string? })?): (QuarkPrivateKey?, string?)
     --- @return message
@@ -354,10 +385,14 @@ end
 declare interface QuarkDataFormat
     --- Marker for null values
     Null: userdata
+    function Encode(value: any, callback: (string?, string?) -> void): QuarkTask
+    function Encode(value: any, options: { Pretty: boolean?, Indent: number?, EmptyTablesAsArrays: boolean? }?, callback: (string?, string?) -> void): QuarkTask
     --- @return message
-    function Encode(value: any, options: { Pretty: boolean?, Indent: number?, EmptyTablesAsArrays: boolean? }?, callback: function?): (string?, string?)
+    function Encode(value: any, options: { Pretty: boolean?, Indent: number?, EmptyTablesAsArrays: boolean? }?): (string?, string?)
+    function Decode(input: string | QuarkBuffer, callback: (any, string?) -> void): QuarkTask
+    function Decode(input: string | QuarkBuffer, options: { PreserveNull: boolean? }?, callback: (any, string?) -> void): QuarkTask
     --- @return message
-    function Decode(input: string | QuarkBuffer, options: { PreserveNull: boolean? }?, callback: function?): (any, string?)
+    function Decode(input: string | QuarkBuffer, options: { PreserveNull: boolean? }?): (any, string?)
     --- Marks a table to be encoded as an array.
     function Array(table: { [any]: any }?): { [any]: any }
     function IsNull(value: any): boolean
@@ -379,10 +414,14 @@ end
 
 @side(server)
 declare interface QuarkCSVModule
+    function Decode(input: string | QuarkBuffer, callback: ({ [any]: any }[]?, string?) -> void): QuarkTask
+    function Decode(input: string | QuarkBuffer, options: { Header: boolean?, Delimiter: string?, Trim: boolean? }?, callback: ({ [any]: any }[]?, string?) -> void): QuarkTask
     --- @return message
-    function Decode(input: string | QuarkBuffer, options: { Header: boolean?, Delimiter: string?, Trim: boolean? }?, callback: function?): ({ [any]: any }[]?, string?)
+    function Decode(input: string | QuarkBuffer, options: { Header: boolean?, Delimiter: string?, Trim: boolean? }?): ({ [any]: any }[]?, string?)
+    function Encode(rows: { [any]: any }[], callback: (string?, string?) -> void): QuarkTask
+    function Encode(rows: { [any]: any }[], options: { Columns: string[]?, Header: boolean?, Delimiter: string? }?, callback: (string?, string?) -> void): QuarkTask
     --- @return message
-    function Encode(rows: { [any]: any }[], options: { Columns: string[]?, Header: boolean?, Delimiter: string? }?, callback: function?): (string?, string?)
+    function Encode(rows: { [any]: any }[], options: { Columns: string[]?, Header: boolean?, Delimiter: string? }?): (string?, string?)
 end
 
 @side(server)
@@ -413,7 +452,7 @@ declare interface QuarkURLModule
     function EncodeQuery(parameters: { [any]: any }): string
     function DecodeQuery(query: string): { [any]: any }
     --- @return message
-    function Parse(url: string): ({ Scheme: string, Username: string, Password: string?, Host: string?, Port: number?, Path: string, Query: string?, Fragment: string?, Origin: string }?, string?)
+    function Parse(url: string): ({ Scheme: string, Username: string?, Password: string?, Host: string?, Port: number?, Path: string, Query: string?, Fragment: string?, Origin: string }?, string?)
     --- @return message
     function Join(base: string, relative: string): (string?, string?)
 end
@@ -426,12 +465,24 @@ declare interface QuarkXMLElement
     Children: (QuarkXMLElement | string)[]
 end
 
+--- An XML element to encode, everything but the name is optional.
+@side(server)
+declare interface QuarkXMLInput
+    Name: string
+    Attributes: ({ [string]: string | number | boolean })?
+    Children: ((QuarkXMLInput | QuarkXMLElement | string | number | boolean)[])?
+end
+
 @side(server)
 declare interface QuarkXMLModule
+    function Decode(input: string | QuarkBuffer, callback: (QuarkXMLElement?, string?) -> void): QuarkTask
+    function Decode(input: string | QuarkBuffer, options: { PreserveWhitespace: boolean? }?, callback: (QuarkXMLElement?, string?) -> void): QuarkTask
     --- @return message
-    function Decode(input: string | QuarkBuffer, options: { PreserveWhitespace: boolean? }?, callback: function?): (QuarkXMLElement?, string?)
+    function Decode(input: string | QuarkBuffer, options: { PreserveWhitespace: boolean? }?): (QuarkXMLElement?, string?)
+    function Encode(element: QuarkXMLInput | QuarkXMLElement, callback: (string?, string?) -> void): QuarkTask
+    function Encode(element: QuarkXMLInput | QuarkXMLElement, options: { Pretty: boolean?, Indent: number?, Declaration: boolean? }?, callback: (string?, string?) -> void): QuarkTask
     --- @return message
-    function Encode(element: QuarkXMLElement, options: { Pretty: boolean?, Indent: number?, Declaration: boolean? }?, callback: function?): (string?, string?)
+    function Encode(element: QuarkXMLInput | QuarkXMLElement, options: { Pretty: boolean?, Indent: number?, Declaration: boolean? }?): (string?, string?)
     function Find(element: QuarkXMLElement, name: string): QuarkXMLElement?
     function FindAll(element: QuarkXMLElement, name: string?): QuarkXMLElement[]
     function GetText(element: QuarkXMLElement): string
@@ -439,17 +490,23 @@ end
 
 @side(server)
 declare interface QuarkINIModule
+    function Decode(input: string | QuarkBuffer, callback: ({ [any]: any }?, string?) -> void): QuarkTask
+    function Decode(input: string | QuarkBuffer, options: { [any]: any }?, callback: ({ [any]: any }?, string?) -> void): QuarkTask
     --- @return message
-    function Decode(input: string | QuarkBuffer, options: { [any]: any }?, callback: function?): ({ [any]: any }?, string?)
+    function Decode(input: string | QuarkBuffer, options: { [any]: any }?): ({ [any]: any }?, string?)
     function Encode(document: { [any]: any }): string
 end
 
 @side(server)
 declare interface QuarkTOMLModule
+    function Encode(value: { [any]: any }, callback: (string?, string?) -> void): QuarkTask
+    function Encode(value: { [any]: any }, options: { Pretty: boolean? }?, callback: (string?, string?) -> void): QuarkTask
     --- @return message
-    function Encode(value: { [any]: any }, options: { Pretty: boolean? }?, callback: function?): (string?, string?)
+    function Encode(value: { [any]: any }, options: { Pretty: boolean? }?): (string?, string?)
+    function Decode(input: string | QuarkBuffer, callback: ({ [any]: any }?, string?) -> void): QuarkTask
+    function Decode(input: string | QuarkBuffer, options: { [any]: any }?, callback: ({ [any]: any }?, string?) -> void): QuarkTask
     --- @return message
-    function Decode(input: string | QuarkBuffer, options: { [any]: any }?, callback: function?): ({ [any]: any }?, string?)
+    function Decode(input: string | QuarkBuffer, options: { [any]: any }?): ({ [any]: any }?, string?)
 end
 
 @side(server)
@@ -476,15 +533,18 @@ declare class QuarkImage
     function Grayscale(): QuarkImage
     function Clone(): QuarkImage
     function GetBytes(): string
+    function Encode(format: string?, callback: (string?, string?) -> void): QuarkTask
+    function Encode(format: string?, options: { Quality: number? }?, callback: (string?, string?) -> void): QuarkTask
     --- @return message
-    function Encode(format: string?, options: { Quality: number? }?, callback: function?): (string?, string?)
+    function Encode(format: string?, options: { Quality: number? }?): (string?, string?)
 end
 
 @side(server)
 declare interface QuarkImageModule
     function New(width: number, height: number, color: (string | number[] | { R: number, G: number, B: number, A: number? } | Color)?): QuarkImage
+    function Decode(data: string | QuarkBuffer, callback: (QuarkImage?, string?) -> void): QuarkTask
     --- @return message
-    function Decode(data: string | QuarkBuffer, callback: function?): (QuarkImage?, string?)
+    function Decode(data: string | QuarkBuffer): (QuarkImage?, string?)
     function FromHeights(width: number, height: number, values: number[] | QuarkBufferView, options: { Min: number?, Max: number?, Colors: any[][]? }?): QuarkImage
     function FromIndexed(width: number, height: number, data: string | QuarkBuffer | number[] | QuarkBufferView, palette: { [number]: string | number[] | { R: number, G: number, B: number, A: number? } | Color }): QuarkImage
     function IsImage(value: any): boolean
@@ -773,10 +833,13 @@ end
 declare class QuarkNATSClient extends QuarkEmitter
     function Publish(subject: string, payload: string | QuarkBuffer, options: { Reply: string?, Headers: { [string]: string }? }?): boolean
     function Listen(subject: string, handler: ((QuarkNATSMessage) -> void)?, options: { Queue: string? }?): QuarkNATSSubscription
+    function Request(subject: string, payload: string | QuarkBuffer, callback: (QuarkNATSMessage?, string?) -> void): QuarkTask
+    function Request(subject: string, payload: string | QuarkBuffer, options: ({ Timeout: (number | string)?, Headers: { [string]: string }? })?, callback: (QuarkNATSMessage?, string?) -> void): QuarkTask
     --- @return message
-    function Request(subject: string, payload: string | QuarkBuffer, options: ({ Timeout: (number | string)?, Headers: { [string]: string }? })?, callback: function?): (QuarkNATSMessage?, string?)
+    function Request(subject: string, payload: string | QuarkBuffer, options: ({ Timeout: (number | string)?, Headers: { [string]: string }? })?): (QuarkNATSMessage?, string?)
+    function Flush(callback: (boolean?, string?) -> void): QuarkTask
     --- @return message
-    function Flush(callback: function?): (boolean?, string?)
+    function Flush(): (boolean?, string?)
     function GetState(): string
     function IsOpen(): boolean
     function Close(): void
@@ -815,12 +878,16 @@ end
 
 @side(server)
 declare interface QuarkNetModule
+    function Resolve(host: string, callback: (string[]?, string?) -> void): QuarkTask
     --- @return message
-    function Resolve(host: string, callback: function?): (string[]?, string?)
+    function Resolve(host: string): (string[]?, string?)
+    function Lookup(name: string, callback: (any[]?, string?) -> void): QuarkTask
+    function Lookup(name: string, type: string?, callback: (any[]?, string?) -> void): QuarkTask
     --- @return message
-    function Lookup(name: string, type: string?, callback: function?): (any[]?, string?)
+    function Lookup(name: string, type: string?): (any[]?, string?)
+    function ReverseLookup(ip: string, callback: (string[]?, string?) -> void): QuarkTask
     --- @return message
-    function ReverseLookup(ip: string, callback: function?): (string[]?, string?)
+    function ReverseLookup(ip: string): (string[]?, string?)
     function IsIP(value: any): boolean
     function IsIPv4(value: any): boolean
     function IsIPv6(value: any): boolean
@@ -839,8 +906,12 @@ declare interface QuarkNetModule
     --- @return private_key
     function CreateCertificate(names: string | string[], options: { CA: { Certificate: string, PrivateKey: string }?, Client: boolean?, Days: number? }?): (string, string)
     --- Opens a MaxMind database.
+    function GeoIP(path: string, callback: (QuarkGeoIP?, string?) -> void): QuarkTask
+    --- Opens a MaxMind database.
+    function GeoIP(path: string, options: { Language: string? }?, callback: (QuarkGeoIP?, string?) -> void): QuarkTask
+    --- Opens a MaxMind database.
     --- @return message
-    function GeoIP(path: string, options: { Language: string? }?, callback: function?): (QuarkGeoIP?, string?)
+    function GeoIP(path: string, options: { Language: string? }?): (QuarkGeoIP?, string?)
 end
 
 @side(server)
@@ -1019,13 +1090,18 @@ declare interface QuarkHTTPModule
     function Listen(port: number, options: ({ Host: string?, MaxBodySize: number?, Timeout: (number | string)?, MaxConnections: number?, MaxMessageSize: number?, TLS: { Certificate: string, PrivateKey: string, ClientCA: string?, RequireClientCertificate: boolean? }?, Compression: (boolean | { Encodings: string[]?, MinSize: number?, Level: number? })?, HTTP2: boolean? })?): (QuarkHTTPServer?, string?)
     --- CORS middleware for HTTPServer:Use.
     function Cors(options: ({ Origin: (string | string[])?, Methods: string?, Headers: string?, Credentials: boolean?, MaxAge: number? })?): function
+    function Request(options: { URL: string?, Method: string?, Headers: { [string]: string }?, Query: { [any]: any }?, Body: (string | QuarkBuffer)?, Json: any?, Timeout: (number | string)?, MaxBodySize: number?, FollowRedirects: boolean?, MaxRedirects: number?, CA: string?, Certificate: string?, PrivateKey: string?, Decompress: boolean?, HTTP2: boolean? }, callback: (QuarkHTTPClientResponse?, string?) -> void): QuarkTask
     --- @return message
-    function Request(options: { URL: string?, Method: string?, Headers: { [string]: string }?, Query: { [any]: any }?, Body: (string | QuarkBuffer)?, Json: any, Timeout: (number | string)?, MaxBodySize: number?, FollowRedirects: boolean?, MaxRedirects: number?, CA: string?, Certificate: string?, PrivateKey: string?, Decompress: boolean?, HTTP2: boolean? }, callback: function?): (QuarkHTTPClientResponse?, string?)
+    function Request(options: { URL: string?, Method: string?, Headers: { [string]: string }?, Query: { [any]: any }?, Body: (string | QuarkBuffer)?, Json: any?, Timeout: (number | string)?, MaxBodySize: number?, FollowRedirects: boolean?, MaxRedirects: number?, CA: string?, Certificate: string?, PrivateKey: string?, Decompress: boolean?, HTTP2: boolean? }): (QuarkHTTPClientResponse?, string?)
+    function Get(url: string, callback: (QuarkHTTPClientResponse?, string?) -> void): QuarkTask
+    function Get(url: string, options: ({ URL: string?, Method: string?, Headers: { [string]: string }?, Query: { [any]: any }?, Body: (string | QuarkBuffer)?, Json: any?, Timeout: (number | string)?, MaxBodySize: number?, FollowRedirects: boolean?, MaxRedirects: number?, CA: string?, Certificate: string?, PrivateKey: string?, Decompress: boolean?, HTTP2: boolean? })?, callback: (QuarkHTTPClientResponse?, string?) -> void): QuarkTask
     --- @return message
-    function Get(url: string, options: ({ URL: string?, Method: string?, Headers: { [string]: string }?, Query: { [any]: any }?, Body: (string | QuarkBuffer)?, Json: any, Timeout: (number | string)?, MaxBodySize: number?, FollowRedirects: boolean?, MaxRedirects: number?, CA: string?, Certificate: string?, PrivateKey: string?, Decompress: boolean?, HTTP2: boolean? })?, callback: function?): (QuarkHTTPClientResponse?, string?)
+    function Get(url: string, options: ({ URL: string?, Method: string?, Headers: { [string]: string }?, Query: { [any]: any }?, Body: (string | QuarkBuffer)?, Json: any?, Timeout: (number | string)?, MaxBodySize: number?, FollowRedirects: boolean?, MaxRedirects: number?, CA: string?, Certificate: string?, PrivateKey: string?, Decompress: boolean?, HTTP2: boolean? })?): (QuarkHTTPClientResponse?, string?)
+    function Post(url: string, body: any, callback: (QuarkHTTPClientResponse?, string?) -> void): QuarkTask
+    function Post(url: string, body: any, options: ({ URL: string?, Method: string?, Headers: { [string]: string }?, Query: { [any]: any }?, Body: (string | QuarkBuffer)?, Json: any?, Timeout: (number | string)?, MaxBodySize: number?, FollowRedirects: boolean?, MaxRedirects: number?, CA: string?, Certificate: string?, PrivateKey: string?, Decompress: boolean?, HTTP2: boolean? })?, callback: (QuarkHTTPClientResponse?, string?) -> void): QuarkTask
     --- @return message
-    function Post(url: string, body: any, options: ({ URL: string?, Method: string?, Headers: { [string]: string }?, Query: { [any]: any }?, Body: (string | QuarkBuffer)?, Json: any, Timeout: (number | string)?, MaxBodySize: number?, FollowRedirects: boolean?, MaxRedirects: number?, CA: string?, Certificate: string?, PrivateKey: string?, Decompress: boolean?, HTTP2: boolean? })?, callback: function?): (QuarkHTTPClientResponse?, string?)
-    function Stream(options: { URL: string?, Method: string?, Headers: { [string]: string }?, Query: { [any]: any }?, Body: (string | QuarkBuffer)?, Json: any, Timeout: (number | string)?, MaxBodySize: number?, FollowRedirects: boolean?, MaxRedirects: number?, CA: string?, Certificate: string?, PrivateKey: string?, Decompress: boolean?, HTTP2: boolean? }): QuarkHTTPStream
+    function Post(url: string, body: any, options: ({ URL: string?, Method: string?, Headers: { [string]: string }?, Query: { [any]: any }?, Body: (string | QuarkBuffer)?, Json: any?, Timeout: (number | string)?, MaxBodySize: number?, FollowRedirects: boolean?, MaxRedirects: number?, CA: string?, Certificate: string?, PrivateKey: string?, Decompress: boolean?, HTTP2: boolean? })?): (QuarkHTTPClientResponse?, string?)
+    function Stream(options: { URL: string?, Method: string?, Headers: { [string]: string }?, Query: { [any]: any }?, Body: (string | QuarkBuffer)?, Json: any?, Timeout: (number | string)?, MaxBodySize: number?, FollowRedirects: boolean?, MaxRedirects: number?, CA: string?, Certificate: string?, PrivateKey: string?, Decompress: boolean?, HTTP2: boolean? }): QuarkHTTPStream
 end
 
 --- Generated tile map.
@@ -1049,7 +1125,9 @@ declare interface QuarkProcGenModule
     Tile: { Wall: number, Floor: number, Corridor: number, Door: number }
     function Caves(width: number, height: number, options: { FillChance: number?, Steps: number?, BirthLimit: number?, DeathLimit: number?, KeepLargest: boolean?, Generator: QuarkRandomGenerator? }?): QuarkMap
     function Dungeon(width: number, height: number, options: { Attempts: number?, MinRoomSize: number?, MaxRoomSize: number?, Loops: number?, Doors: boolean?, Generator: QuarkRandomGenerator? }?): QuarkMap
-    function Heightmap(width: number, height: number, options: { [any]: any }?, callback: function?): QuarkBuffer
+    function Heightmap(width: number, height: number, callback: (QuarkBuffer) -> void): QuarkTask
+    function Heightmap(width: number, height: number, options: { [any]: any }?, callback: (QuarkBuffer) -> void): QuarkTask
+    function Heightmap(width: number, height: number, options: { [any]: any }?): QuarkBuffer
 end
 
 --- Seeded generator, the same seed gives the same sequence everywhere.
@@ -1118,7 +1196,11 @@ declare class QuarkNoise
     --- @return z
     function Warp(x: number, y: number, z: number?): (number, number, number?)
     --- Grid of little endian f32 values, row by row.
-    function Fill(width: number, height: number, options: { X: number?, Y: number?, Z: number?, Step: number? }?, callback: function?): QuarkBuffer
+    function Fill(width: number, height: number, callback: (QuarkBuffer) -> void): QuarkTask
+    --- Grid of little endian f32 values, row by row.
+    function Fill(width: number, height: number, options: { X: number?, Y: number?, Z: number?, Step: number? }?, callback: (QuarkBuffer) -> void): QuarkTask
+    --- Grid of little endian f32 values, row by row.
+    function Fill(width: number, height: number, options: { X: number?, Y: number?, Z: number?, Step: number? }?): QuarkBuffer
 end
 
 @side(server)
@@ -1162,7 +1244,7 @@ declare interface QuarkRandomModule
     function HashSeed(text: string): number
     function IsGenerator(value: any): boolean
     function WeightedPicker(weights: { [any]: any }): QuarkWeightedPicker
-    function LootTable(definition: { Rolls: (number | number[])?, Entries: { [any]: any }[]?, Guaranteed: { [any]: any }[]?, Pity: { Item: any, After: number, Key: any }[]? }): QuarkLootTable
+    function LootTable(definition: { Rolls: (number | number[])?, Entries: { [any]: any }[]?, Guaranteed: { [any]: any }[]?, Pity: { Item: any, After: number, Key: any? }[]? }): QuarkLootTable
     function Noise(options: ({ Seed: (number | string)?, Type: string?, Frequency: number?, Fractal: string?, Octaves: number?, Lacunarity: number?, Gain: number?, WeightedStrength: number?, PingPongStrength: number?, CellularDistance: string?, CellularReturn: string?, CellularJitter: number?, Warp: (boolean | { [any]: any })? })?): QuarkNoise
     function PoissonDisk(width: number, height: number, radius: number, options: ({ X: number?, Y: number?, Filter: ((number, number) -> boolean)?, Limit: number?, Attempts: number?, Generator: QuarkRandomGenerator? })?): { X: number, Y: number }[]
 end
@@ -1171,106 +1253,201 @@ end
 @side(server)
 declare class QuarkRedisClient
     --- Any Redis command.
-    --- @param ... Arguments, optionally followed by a callback
+    function Command(name: string, callback: (any, string?) -> void): QuarkTask
+    --- Any Redis command.
+    function Command(name: string, argument1: any, callback: (any, string?) -> void): QuarkTask
+    --- Any Redis command.
+    function Command(name: string, argument1: any, argument2: any, callback: (any, string?) -> void): QuarkTask
+    --- Any Redis command.
+    function Command(name: string, argument1: any, argument2: any, argument3: any, callback: (any, string?) -> void): QuarkTask
+    --- Any Redis command.
+    function Command(name: string, argument1: any, argument2: any, argument3: any, argument4: any, callback: (any, string?) -> void): QuarkTask
+    --- Any Redis command.
     --- @return message
     function Command(name: string, ...: any): (any, string?)
+    function Get(key: string | number | QuarkBuffer, callback: (string?, string?) -> void): QuarkTask
     --- @return message
-    function Get(key: string | number | QuarkBuffer, callback: function?): (string?, string?)
+    function Get(key: string | number | QuarkBuffer): (string?, string?)
+    function Set(key: string | number | QuarkBuffer, value: string | number | QuarkBuffer, callback: (boolean?, string?) -> void): QuarkTask
+    function Set(key: string | number | QuarkBuffer, value: string | number | QuarkBuffer, options: { EX: number?, PX: number?, NX: boolean?, XX: boolean?, KeepTTL: boolean? }?, callback: (boolean?, string?) -> void): QuarkTask
     --- @return message
-    function Set(key: string | number | QuarkBuffer, value: string | number | QuarkBuffer, options: { EX: number?, PX: number?, NX: boolean?, XX: boolean?, KeepTTL: boolean? }?, callback: function?): (boolean?, string?)
-    --- @param ... Arguments, optionally followed by a callback
+    function Set(key: string | number | QuarkBuffer, value: string | number | QuarkBuffer, options: { EX: number?, PX: number?, NX: boolean?, XX: boolean?, KeepTTL: boolean? }?): (boolean?, string?)
+    function Delete(key: string | number | QuarkBuffer, callback: (number?, string?) -> void): QuarkTask
+    function Delete(key: string | number | QuarkBuffer, argument1: any, callback: (number?, string?) -> void): QuarkTask
+    function Delete(key: string | number | QuarkBuffer, argument1: any, argument2: any, callback: (number?, string?) -> void): QuarkTask
+    function Delete(key: string | number | QuarkBuffer, argument1: any, argument2: any, argument3: any, callback: (number?, string?) -> void): QuarkTask
+    function Delete(key: string | number | QuarkBuffer, argument1: any, argument2: any, argument3: any, argument4: any, callback: (number?, string?) -> void): QuarkTask
     --- @return message
     function Delete(key: string | number | QuarkBuffer, ...: any): (number?, string?)
+    function Exists(key: string | number | QuarkBuffer, callback: (boolean?, string?) -> void): QuarkTask
     --- @return message
-    function Exists(key: string | number | QuarkBuffer, callback: function?): (boolean?, string?)
+    function Exists(key: string | number | QuarkBuffer): (boolean?, string?)
+    function Expire(key: string | number | QuarkBuffer, seconds: number, callback: (boolean?, string?) -> void): QuarkTask
     --- @return message
-    function Expire(key: string | number | QuarkBuffer, seconds: number, callback: function?): (boolean?, string?)
+    function Expire(key: string | number | QuarkBuffer, seconds: number): (boolean?, string?)
+    function TTL(key: string | number | QuarkBuffer, callback: (number?, string?) -> void): QuarkTask
     --- @return message
-    function TTL(key: string | number | QuarkBuffer, callback: function?): (number?, string?)
+    function TTL(key: string | number | QuarkBuffer): (number?, string?)
+    function Increment(key: string | number | QuarkBuffer, callback: (number?, string?) -> void): QuarkTask
+    function Increment(key: string | number | QuarkBuffer, by: number?, callback: (number?, string?) -> void): QuarkTask
     --- @return message
-    function Increment(key: string | number | QuarkBuffer, by: number?, callback: function?): (number?, string?)
+    function Increment(key: string | number | QuarkBuffer, by: number?): (number?, string?)
+    function Decrement(key: string | number | QuarkBuffer, callback: (number?, string?) -> void): QuarkTask
+    function Decrement(key: string | number | QuarkBuffer, by: number?, callback: (number?, string?) -> void): QuarkTask
     --- @return message
-    function Decrement(key: string | number | QuarkBuffer, by: number?, callback: function?): (number?, string?)
+    function Decrement(key: string | number | QuarkBuffer, by: number?): (number?, string?)
+    function HashGet(key: string | number | QuarkBuffer, field: string | number | QuarkBuffer, callback: (string?, string?) -> void): QuarkTask
     --- @return message
-    function HashGet(key: string | number | QuarkBuffer, field: string | number | QuarkBuffer, callback: function?): (string?, string?)
+    function HashGet(key: string | number | QuarkBuffer, field: string | number | QuarkBuffer): (string?, string?)
+    function HashSet(key: string | number | QuarkBuffer, field_or_fields: string | number | QuarkBuffer | { [any]: any }, callback: (number?, string?) -> void): QuarkTask
+    function HashSet(key: string | number | QuarkBuffer, field_or_fields: string | number | QuarkBuffer | { [any]: any }, value: (string | number | QuarkBuffer)?, callback: (number?, string?) -> void): QuarkTask
     --- @return message
-    function HashSet(key: string | number | QuarkBuffer, field_or_fields: string | number | QuarkBuffer | { [any]: any }, value: (string | number | QuarkBuffer)?, callback: function?): (number?, string?)
+    function HashSet(key: string | number | QuarkBuffer, field_or_fields: string | number | QuarkBuffer | { [any]: any }, value: (string | number | QuarkBuffer)?): (number?, string?)
+    function HashGetAll(key: string | number | QuarkBuffer, callback: ({ [string]: string }?, string?) -> void): QuarkTask
     --- @return message
-    function HashGetAll(key: string | number | QuarkBuffer, callback: function?): ({ [string]: string }?, string?)
-    --- @param ... Arguments, optionally followed by a callback
+    function HashGetAll(key: string | number | QuarkBuffer): ({ [string]: string }?, string?)
+    function HashDelete(key: string | number | QuarkBuffer, field: string | number | QuarkBuffer, callback: (number?, string?) -> void): QuarkTask
+    function HashDelete(key: string | number | QuarkBuffer, field: string | number | QuarkBuffer, argument1: any, callback: (number?, string?) -> void): QuarkTask
+    function HashDelete(key: string | number | QuarkBuffer, field: string | number | QuarkBuffer, argument1: any, argument2: any, callback: (number?, string?) -> void): QuarkTask
+    function HashDelete(key: string | number | QuarkBuffer, field: string | number | QuarkBuffer, argument1: any, argument2: any, argument3: any, callback: (number?, string?) -> void): QuarkTask
+    function HashDelete(key: string | number | QuarkBuffer, field: string | number | QuarkBuffer, argument1: any, argument2: any, argument3: any, argument4: any, callback: (number?, string?) -> void): QuarkTask
     --- @return message
     function HashDelete(key: string | number | QuarkBuffer, field: string | number | QuarkBuffer, ...: any): (number?, string?)
+    function HashExists(key: string | number | QuarkBuffer, field: string | number | QuarkBuffer, callback: (boolean?, string?) -> void): QuarkTask
     --- @return message
-    function HashExists(key: string | number | QuarkBuffer, field: string | number | QuarkBuffer, callback: function?): (boolean?, string?)
+    function HashExists(key: string | number | QuarkBuffer, field: string | number | QuarkBuffer): (boolean?, string?)
+    function HashIncrement(key: string | number | QuarkBuffer, field: string | number | QuarkBuffer, callback: (number?, string?) -> void): QuarkTask
+    function HashIncrement(key: string | number | QuarkBuffer, field: string | number | QuarkBuffer, by: number?, callback: (number?, string?) -> void): QuarkTask
     --- @return message
-    function HashIncrement(key: string | number | QuarkBuffer, field: string | number | QuarkBuffer, by: number?, callback: function?): (number?, string?)
-    --- @param ... Arguments, optionally followed by a callback
+    function HashIncrement(key: string | number | QuarkBuffer, field: string | number | QuarkBuffer, by: number?): (number?, string?)
+    function ListPush(key: string | number | QuarkBuffer, callback: (number?, string?) -> void): QuarkTask
+    function ListPush(key: string | number | QuarkBuffer, argument1: any, callback: (number?, string?) -> void): QuarkTask
+    function ListPush(key: string | number | QuarkBuffer, argument1: any, argument2: any, callback: (number?, string?) -> void): QuarkTask
+    function ListPush(key: string | number | QuarkBuffer, argument1: any, argument2: any, argument3: any, callback: (number?, string?) -> void): QuarkTask
+    function ListPush(key: string | number | QuarkBuffer, argument1: any, argument2: any, argument3: any, argument4: any, callback: (number?, string?) -> void): QuarkTask
     --- @return message
     function ListPush(key: string | number | QuarkBuffer, ...: any): (number?, string?)
-    --- @param ... Arguments, optionally followed by a callback
+    function ListPushFront(key: string | number | QuarkBuffer, callback: (number?, string?) -> void): QuarkTask
+    function ListPushFront(key: string | number | QuarkBuffer, argument1: any, callback: (number?, string?) -> void): QuarkTask
+    function ListPushFront(key: string | number | QuarkBuffer, argument1: any, argument2: any, callback: (number?, string?) -> void): QuarkTask
+    function ListPushFront(key: string | number | QuarkBuffer, argument1: any, argument2: any, argument3: any, callback: (number?, string?) -> void): QuarkTask
+    function ListPushFront(key: string | number | QuarkBuffer, argument1: any, argument2: any, argument3: any, argument4: any, callback: (number?, string?) -> void): QuarkTask
     --- @return message
     function ListPushFront(key: string | number | QuarkBuffer, ...: any): (number?, string?)
+    function ListPop(key: string | number | QuarkBuffer, callback: (string?, string?) -> void): QuarkTask
     --- @return message
-    function ListPop(key: string | number | QuarkBuffer, callback: function?): (string?, string?)
+    function ListPop(key: string | number | QuarkBuffer): (string?, string?)
+    function ListPopBack(key: string | number | QuarkBuffer, callback: (string?, string?) -> void): QuarkTask
     --- @return message
-    function ListPopBack(key: string | number | QuarkBuffer, callback: function?): (string?, string?)
+    function ListPopBack(key: string | number | QuarkBuffer): (string?, string?)
+    function ListRange(key: string | number | QuarkBuffer, start: number, stop: number, callback: (string[]?, string?) -> void): QuarkTask
     --- @return message
-    function ListRange(key: string | number | QuarkBuffer, start: number, stop: number, callback: function?): (string[]?, string?)
+    function ListRange(key: string | number | QuarkBuffer, start: number, stop: number): (string[]?, string?)
+    function ListLength(key: string | number | QuarkBuffer, callback: (number?, string?) -> void): QuarkTask
     --- @return message
-    function ListLength(key: string | number | QuarkBuffer, callback: function?): (number?, string?)
-    --- @param ... Arguments, optionally followed by a callback
+    function ListLength(key: string | number | QuarkBuffer): (number?, string?)
+    function SetAdd(key: string | number | QuarkBuffer, callback: (number?, string?) -> void): QuarkTask
+    function SetAdd(key: string | number | QuarkBuffer, argument1: any, callback: (number?, string?) -> void): QuarkTask
+    function SetAdd(key: string | number | QuarkBuffer, argument1: any, argument2: any, callback: (number?, string?) -> void): QuarkTask
+    function SetAdd(key: string | number | QuarkBuffer, argument1: any, argument2: any, argument3: any, callback: (number?, string?) -> void): QuarkTask
+    function SetAdd(key: string | number | QuarkBuffer, argument1: any, argument2: any, argument3: any, argument4: any, callback: (number?, string?) -> void): QuarkTask
     --- @return message
     function SetAdd(key: string | number | QuarkBuffer, ...: any): (number?, string?)
-    --- @param ... Arguments, optionally followed by a callback
+    function SetRemove(key: string | number | QuarkBuffer, callback: (number?, string?) -> void): QuarkTask
+    function SetRemove(key: string | number | QuarkBuffer, argument1: any, callback: (number?, string?) -> void): QuarkTask
+    function SetRemove(key: string | number | QuarkBuffer, argument1: any, argument2: any, callback: (number?, string?) -> void): QuarkTask
+    function SetRemove(key: string | number | QuarkBuffer, argument1: any, argument2: any, argument3: any, callback: (number?, string?) -> void): QuarkTask
+    function SetRemove(key: string | number | QuarkBuffer, argument1: any, argument2: any, argument3: any, argument4: any, callback: (number?, string?) -> void): QuarkTask
     --- @return message
     function SetRemove(key: string | number | QuarkBuffer, ...: any): (number?, string?)
+    function SetMembers(key: string | number | QuarkBuffer, callback: (string[]?, string?) -> void): QuarkTask
     --- @return message
-    function SetMembers(key: string | number | QuarkBuffer, callback: function?): (string[]?, string?)
+    function SetMembers(key: string | number | QuarkBuffer): (string[]?, string?)
+    function SetContains(key: string | number | QuarkBuffer, member: string | number | QuarkBuffer, callback: (boolean?, string?) -> void): QuarkTask
     --- @return message
-    function SetContains(key: string | number | QuarkBuffer, member: string | number | QuarkBuffer, callback: function?): (boolean?, string?)
+    function SetContains(key: string | number | QuarkBuffer, member: string | number | QuarkBuffer): (boolean?, string?)
+    function SortedSetAdd(key: string | number | QuarkBuffer, member: string | number | QuarkBuffer, score: number, callback: (number?, string?) -> void): QuarkTask
     --- @return message
-    function SortedSetAdd(key: string | number | QuarkBuffer, member: string | number | QuarkBuffer, score: number, callback: function?): (number?, string?)
+    function SortedSetAdd(key: string | number | QuarkBuffer, member: string | number | QuarkBuffer, score: number): (number?, string?)
+    function SortedSetIncrement(key: string | number | QuarkBuffer, member: string | number | QuarkBuffer, by: number, callback: (number?, string?) -> void): QuarkTask
     --- @return message
-    function SortedSetIncrement(key: string | number | QuarkBuffer, member: string | number | QuarkBuffer, by: number, callback: function?): (number?, string?)
+    function SortedSetIncrement(key: string | number | QuarkBuffer, member: string | number | QuarkBuffer, by: number): (number?, string?)
+    function SortedSetScore(key: string | number | QuarkBuffer, member: string | number | QuarkBuffer, callback: (number?, string?) -> void): QuarkTask
     --- @return message
-    function SortedSetScore(key: string | number | QuarkBuffer, member: string | number | QuarkBuffer, callback: function?): (number?, string?)
+    function SortedSetScore(key: string | number | QuarkBuffer, member: string | number | QuarkBuffer): (number?, string?)
+    function SortedSetRank(key: string | number | QuarkBuffer, member: string | number | QuarkBuffer, callback: (number?, string?) -> void): QuarkTask
+    function SortedSetRank(key: string | number | QuarkBuffer, member: string | number | QuarkBuffer, options: { Reverse: boolean? }?, callback: (number?, string?) -> void): QuarkTask
     --- @return message
-    function SortedSetRank(key: string | number | QuarkBuffer, member: string | number | QuarkBuffer, options: { Reverse: boolean? }?, callback: function?): (number?, string?)
+    function SortedSetRank(key: string | number | QuarkBuffer, member: string | number | QuarkBuffer, options: { Reverse: boolean? }?): (number?, string?)
+    function SortedSetRange(key: string | number | QuarkBuffer, start: number, stop: number, callback: ({ [any]: any }?, string?) -> void): QuarkTask
+    function SortedSetRange(key: string | number | QuarkBuffer, start: number, stop: number, options: { Reverse: boolean?, WithScores: boolean? }?, callback: ({ [any]: any }?, string?) -> void): QuarkTask
     --- @return message
-    function SortedSetRange(key: string | number | QuarkBuffer, start: number, stop: number, options: { Reverse: boolean?, WithScores: boolean? }?, callback: function?): ({ [any]: any }?, string?)
-    --- @param ... Arguments, optionally followed by a callback
+    function SortedSetRange(key: string | number | QuarkBuffer, start: number, stop: number, options: { Reverse: boolean?, WithScores: boolean? }?): ({ [any]: any }?, string?)
+    function SortedSetRemove(key: string | number | QuarkBuffer, callback: (number?, string?) -> void): QuarkTask
+    function SortedSetRemove(key: string | number | QuarkBuffer, argument1: any, callback: (number?, string?) -> void): QuarkTask
+    function SortedSetRemove(key: string | number | QuarkBuffer, argument1: any, argument2: any, callback: (number?, string?) -> void): QuarkTask
+    function SortedSetRemove(key: string | number | QuarkBuffer, argument1: any, argument2: any, argument3: any, callback: (number?, string?) -> void): QuarkTask
+    function SortedSetRemove(key: string | number | QuarkBuffer, argument1: any, argument2: any, argument3: any, argument4: any, callback: (number?, string?) -> void): QuarkTask
     --- @return message
     function SortedSetRemove(key: string | number | QuarkBuffer, ...: any): (number?, string?)
+    function SortedSetCount(key: string | number | QuarkBuffer, callback: (number?, string?) -> void): QuarkTask
     --- @return message
-    function SortedSetCount(key: string | number | QuarkBuffer, callback: function?): (number?, string?)
+    function SortedSetCount(key: string | number | QuarkBuffer): (number?, string?)
+    function Publish(channel: string, message: string | number | QuarkBuffer, callback: (number?, string?) -> void): QuarkTask
     --- @return message
-    function Publish(channel: string, message: string | number | QuarkBuffer, callback: function?): (number?, string?)
+    function Publish(channel: string, message: string | number | QuarkBuffer): (number?, string?)
+    function Pipeline(commands: { [any]: any }[], callback: (any[]?, string?) -> void): QuarkTask
+    function Pipeline(commands: { [any]: any }[], options: { Atomic: boolean? }?, callback: (any[]?, string?) -> void): QuarkTask
     --- @return message
-    function Pipeline(commands: { [any]: any }[], options: { Atomic: boolean? }?, callback: function?): (any[]?, string?)
+    function Pipeline(commands: { [any]: any }[], options: { Atomic: boolean? }?): (any[]?, string?)
+    function StreamAdd(key: string | number | QuarkBuffer, fields: { [any]: any }, callback: (string?, string?) -> void): QuarkTask
+    function StreamAdd(key: string | number | QuarkBuffer, fields: { [any]: any }, options: { ID: string?, MaxLength: number?, Approximate: boolean? }?, callback: (string?, string?) -> void): QuarkTask
     --- @return message
-    function StreamAdd(key: string | number | QuarkBuffer, fields: { [any]: any }, options: { ID: string?, MaxLength: number?, Approximate: boolean? }?, callback: function?): (string?, string?)
+    function StreamAdd(key: string | number | QuarkBuffer, fields: { [any]: any }, options: { ID: string?, MaxLength: number?, Approximate: boolean? }?): (string?, string?)
+    function StreamRange(key: string | number | QuarkBuffer, start: string?, stop: string?, callback: ({ ID: string, Fields: { [string]: string } }[]?, string?) -> void): QuarkTask
+    function StreamRange(key: string | number | QuarkBuffer, start: string?, stop: string?, options: { Count: number?, Reverse: boolean? }?, callback: ({ ID: string, Fields: { [string]: string } }[]?, string?) -> void): QuarkTask
     --- @return message
-    function StreamRange(key: string | number | QuarkBuffer, start: string?, stop: string?, options: { Count: number?, Reverse: boolean? }?, callback: function?): ({ ID: string, Fields: { [string]: string } }[]?, string?)
+    function StreamRange(key: string | number | QuarkBuffer, start: string?, stop: string?, options: { Count: number?, Reverse: boolean? }?): ({ ID: string, Fields: { [string]: string } }[]?, string?)
+    function StreamRead(streams: { [string]: string }, callback: ({ [string]: { ID: string, Fields: { [string]: string } }[] }?, string?) -> void): QuarkTask
+    function StreamRead(streams: { [string]: string }, options: ({ Count: number?, Block: (number | string)? })?, callback: ({ [string]: { ID: string, Fields: { [string]: string } }[] }?, string?) -> void): QuarkTask
     --- @return message
-    function StreamRead(streams: { [string]: string }, options: ({ Count: number?, Block: (number | string)? })?, callback: function?): ({ [string]: { ID: string, Fields: { [string]: string } }[] }?, string?)
+    function StreamRead(streams: { [string]: string }, options: ({ Count: number?, Block: (number | string)? })?): ({ [string]: { ID: string, Fields: { [string]: string } }[] }?, string?)
+    function StreamLength(key: string | number | QuarkBuffer, callback: (number?, string?) -> void): QuarkTask
     --- @return message
-    function StreamLength(key: string | number | QuarkBuffer, callback: function?): (number?, string?)
-    --- @param ... Arguments, optionally followed by a callback
+    function StreamLength(key: string | number | QuarkBuffer): (number?, string?)
+    function StreamDelete(key: string | number | QuarkBuffer, id: string, callback: (number?, string?) -> void): QuarkTask
+    function StreamDelete(key: string | number | QuarkBuffer, id: string, argument1: any, callback: (number?, string?) -> void): QuarkTask
+    function StreamDelete(key: string | number | QuarkBuffer, id: string, argument1: any, argument2: any, callback: (number?, string?) -> void): QuarkTask
+    function StreamDelete(key: string | number | QuarkBuffer, id: string, argument1: any, argument2: any, argument3: any, callback: (number?, string?) -> void): QuarkTask
+    function StreamDelete(key: string | number | QuarkBuffer, id: string, argument1: any, argument2: any, argument3: any, argument4: any, callback: (number?, string?) -> void): QuarkTask
     --- @return message
     function StreamDelete(key: string | number | QuarkBuffer, id: string, ...: any): (number?, string?)
+    function StreamTrim(key: string | number | QuarkBuffer, max_length: number, callback: (number?, string?) -> void): QuarkTask
+    function StreamTrim(key: string | number | QuarkBuffer, max_length: number, options: { Approximate: boolean? }?, callback: (number?, string?) -> void): QuarkTask
     --- @return message
-    function StreamTrim(key: string | number | QuarkBuffer, max_length: number, options: { Approximate: boolean? }?, callback: function?): (number?, string?)
+    function StreamTrim(key: string | number | QuarkBuffer, max_length: number, options: { Approximate: boolean? }?): (number?, string?)
+    function StreamCreateGroup(key: string | number | QuarkBuffer, group: string, callback: (boolean?, string?) -> void): QuarkTask
+    function StreamCreateGroup(key: string | number | QuarkBuffer, group: string, options: { ID: string?, MakeStream: boolean? }?, callback: (boolean?, string?) -> void): QuarkTask
     --- @return message
-    function StreamCreateGroup(key: string | number | QuarkBuffer, group: string, options: { ID: string?, MakeStream: boolean? }?, callback: function?): (boolean?, string?)
+    function StreamCreateGroup(key: string | number | QuarkBuffer, group: string, options: { ID: string?, MakeStream: boolean? }?): (boolean?, string?)
+    function StreamReadGroup(group: string, consumer: string, streams: { [any]: any } | string[], callback: ({ [string]: { ID: string, Fields: { [string]: string } }[] }?, string?) -> void): QuarkTask
+    function StreamReadGroup(group: string, consumer: string, streams: { [any]: any } | string[], options: ({ Count: number?, Block: (number | string)?, NoAck: boolean? })?, callback: ({ [string]: { ID: string, Fields: { [string]: string } }[] }?, string?) -> void): QuarkTask
     --- @return message
-    function StreamReadGroup(group: string, consumer: string, streams: { [any]: any } | string[], options: ({ Count: number?, Block: (number | string)?, NoAck: boolean? })?, callback: function?): ({ [string]: { ID: string, Fields: { [string]: string } }[] }?, string?)
-    --- @param ... Arguments, optionally followed by a callback
+    function StreamReadGroup(group: string, consumer: string, streams: { [any]: any } | string[], options: ({ Count: number?, Block: (number | string)?, NoAck: boolean? })?): ({ [string]: { ID: string, Fields: { [string]: string } }[] }?, string?)
+    function StreamAck(key: string | number | QuarkBuffer, group: string, id: string, callback: (number?, string?) -> void): QuarkTask
+    function StreamAck(key: string | number | QuarkBuffer, group: string, id: string, argument1: any, callback: (number?, string?) -> void): QuarkTask
+    function StreamAck(key: string | number | QuarkBuffer, group: string, id: string, argument1: any, argument2: any, callback: (number?, string?) -> void): QuarkTask
+    function StreamAck(key: string | number | QuarkBuffer, group: string, id: string, argument1: any, argument2: any, argument3: any, callback: (number?, string?) -> void): QuarkTask
+    function StreamAck(key: string | number | QuarkBuffer, group: string, id: string, argument1: any, argument2: any, argument3: any, argument4: any, callback: (number?, string?) -> void): QuarkTask
     --- @return message
     function StreamAck(key: string | number | QuarkBuffer, group: string, id: string, ...: any): (number?, string?)
+    function StreamPending(key: string | number | QuarkBuffer, group: string, callback: ({ Count: number, First: string?, Last: string?, Consumers: { [string]: number } }?, string?) -> void): QuarkTask
     --- @return message
-    function StreamPending(key: string | number | QuarkBuffer, group: string, callback: function?): ({ Count: number, First: string?, Last: string?, Consumers: { [string]: number } }?, string?)
+    function StreamPending(key: string | number | QuarkBuffer, group: string): ({ Count: number, First: string?, Last: string?, Consumers: { [string]: number } }?, string?)
+    function StreamClaim(key: string | number | QuarkBuffer, group: string, consumer: string, min_idle: number, callback: ({ Entries: { ID: string, Fields: { [string]: string } }[], Next: string }?, string?) -> void): QuarkTask
+    function StreamClaim(key: string | number | QuarkBuffer, group: string, consumer: string, min_idle: number, options: { Start: string?, Count: number? }?, callback: ({ Entries: { ID: string, Fields: { [string]: string } }[], Next: string }?, string?) -> void): QuarkTask
     --- @return message
-    function StreamClaim(key: string | number | QuarkBuffer, group: string, consumer: string, min_idle: number, options: { Start: string?, Count: number? }?, callback: function?): ({ Entries: { ID: string, Fields: { [string]: string } }[], Next: string }?, string?)
+    function StreamClaim(key: string | number | QuarkBuffer, group: string, consumer: string, min_idle: number, options: { Start: string?, Count: number? }?): ({ Entries: { ID: string, Fields: { [string]: string } }[], Next: string }?, string?)
     function IsClosed(): boolean
     function Close(): void
 end
@@ -1327,9 +1504,13 @@ declare class QuarkGrid
     function Fill(cost: number | boolean): void
     function FillRect(x1: number, y1: number, x2: number, y2: number, cost: number | boolean): void
     function LoadCosts(values: number[] | QuarkBufferView): void
+    function FindPath(from: { X: number, Y: number }, to: { X: number, Y: number }, callback: ({ X: number, Y: number }[]?, number | string?) -> void): QuarkTask
+    function FindPath(from: { X: number, Y: number }, to: { X: number, Y: number }, options: { Algorithm: string?, MaxNodes: number?, Smooth: boolean? }?, callback: ({ X: number, Y: number }[]?, number | string?) -> void): QuarkTask
     --- @return cost_or_message
-    function FindPath(from: { X: number, Y: number }, to: { X: number, Y: number }, options: { Algorithm: string?, MaxNodes: number?, Smooth: boolean? }?, callback: function?): ({ X: number, Y: number }[]?, number | string?)
-    function FlowField(goals: { X: number, Y: number } | { X: number, Y: number }[], options: { MaxCost: number? }?, callback: function?): QuarkFlowField
+    function FindPath(from: { X: number, Y: number }, to: { X: number, Y: number }, options: { Algorithm: string?, MaxNodes: number?, Smooth: boolean? }?): ({ X: number, Y: number }[]?, number | string?)
+    function FlowField(goals: { X: number, Y: number } | { X: number, Y: number }[], callback: (QuarkFlowField) -> void): QuarkTask
+    function FlowField(goals: { X: number, Y: number } | { X: number, Y: number }[], options: { MaxCost: number? }?, callback: (QuarkFlowField) -> void): QuarkTask
+    function FlowField(goals: { X: number, Y: number } | { X: number, Y: number }[], options: { MaxCost: number? }?): QuarkFlowField
     function HasLineOfSight(from: { X: number, Y: number }, to: { X: number, Y: number }): boolean
     --- @return x
     --- @return y
@@ -1352,8 +1533,10 @@ declare class QuarkGraph
     function GetNeighbors(id: number | string): ({ ID: number | string, Cost: number })[]
     --- @return distance
     function FindNearest(position: Vector | { X: number, Y: number, Z: number? } | number[]): ((number | string)?, number?)
+    function FindPath(from: number | string, to: number | string, callback: (((number | string)[])?, number | string?) -> void): QuarkTask
+    function FindPath(from: number | string, to: number | string, options: { Heuristic: boolean? }?, callback: (((number | string)[])?, number | string?) -> void): QuarkTask
     --- @return cost_or_message
-    function FindPath(from: number | string, to: number | string, options: { Heuristic: boolean? }?, callback: function?): (((number | string)[])?, number | string?)
+    function FindPath(from: number | string, to: number | string, options: { Heuristic: boolean? }?): (((number | string)[])?, number | string?)
     function GetDistances(from: number | string, max_cost: number?): { [number | string]: number }
 end
 
@@ -1652,16 +1835,21 @@ end
 --- Rate limit stored in Redis.
 @side(server)
 declare class QuarkSharedRateLimiter
+    function Take(key: string | number, callback: (boolean?, number | string?, number?) -> void): void
+    function Take(key: string | number, cost: number?, callback: (boolean?, number | string?, number?) -> void): void
     --- @return allowed
     --- @return retry_after_or_message
     --- @return remaining
-    function Take(key: string | number, cost: number?, callback: function?): (boolean?, number | string?, number?)
+    function Take(key: string | number, cost: number?): (boolean?, number | string?, number?)
+    function Check(key: string | number, callback: (boolean?, number | string?, number?) -> void): void
+    function Check(key: string | number, cost: number?, callback: (boolean?, number | string?, number?) -> void): void
     --- @return allowed
     --- @return retry_after_or_message
     --- @return remaining
-    function Check(key: string | number, cost: number?, callback: function?): (boolean?, number | string?, number?)
+    function Check(key: string | number, cost: number?): (boolean?, number | string?, number?)
+    function Reset(key: string | number, callback: (boolean?, string?) -> void): void
     --- @return message
-    function Reset(key: string | number, callback: function?): (boolean?, string?)
+    function Reset(key: string | number): (boolean?, string?)
 end
 
 @side(server)
@@ -1692,16 +1880,23 @@ end
 --- Cache stored in Redis as JSON.
 @side(server)
 declare class QuarkSharedCache
+    function Get(key: string | number, callback: (any, string?) -> void): void
     --- @return message
-    function Get(key: string | number, callback: function?): (any, string?)
+    function Get(key: string | number): (any, string?)
+    function Set(key: string | number, value: any, callback: (boolean?, string?) -> void): void
+    function Set(key: string | number, value: any, ttl: (number | string | boolean)?, callback: (boolean?, string?) -> void): void
     --- @return message
-    function Set(key: string | number, value: any, ttl: (number | string | boolean)?, callback: function?): (boolean?, string?)
+    function Set(key: string | number, value: any, ttl: (number | string | boolean)?): (boolean?, string?)
+    function GetOrSet(key: string | number, factory: (string | number) -> any, callback: (any, string?) -> void): void
+    function GetOrSet(key: string | number, factory: (string | number) -> any, ttl: (number | string | boolean)?, callback: (any, string?) -> void): void
     --- @return message
-    function GetOrSet(key: string | number, factory: (string | number) -> any, ttl: (number | string | boolean)?, callback: function?): (any, string?)
+    function GetOrSet(key: string | number, factory: (string | number) -> any, ttl: (number | string | boolean)?): (any, string?)
+    function Has(key: string | number, callback: (boolean?, string?) -> void): void
     --- @return message
-    function Has(key: string | number, callback: function?): (boolean?, string?)
+    function Has(key: string | number): (boolean?, string?)
+    function Delete(key: string | number, callback: (boolean?, string?) -> void): void
     --- @return message
-    function Delete(key: string | number, callback: function?): (boolean?, string?)
+    function Delete(key: string | number): (boolean?, string?)
 end
 
 @side(server)
@@ -1733,7 +1928,7 @@ end
 @side(server)
 declare class QuarkRingBuffer
     --- @return evicted
-    function Push(value: any): any
+    function Push(value: any): any?
     function Shift(): any
     function Pop(): any
     function Get(index: number): any
@@ -1879,7 +2074,9 @@ end
 
 @side(server)
 declare interface QuarkWorkerModule
-    function Run(code: string, data: (boolean | number | string | { [any]: any } | nil)?, options: (QuarkWorkerOptions | function)?, callback: ((...(boolean | number | string | { [any]: any } | nil)) -> void)?): ...any
+    function Run(code: string, data: (boolean | number | string | { [any]: any } | nil)?, callback: (...(boolean | number | string | { [any]: any } | nil)) -> void): QuarkTask
+    function Run(code: string, data: (boolean | number | string | { [any]: any } | nil)?, options: (QuarkWorkerOptions | function)?, callback: (...(boolean | number | string | { [any]: any } | nil)) -> void): QuarkTask
+    function Run(code: string, data: (boolean | number | string | { [any]: any } | nil)?, options: (QuarkWorkerOptions | function)?): ...any
     --- @return message
     function Pool(code: string, options: (QuarkWorkerOptions | { Size: number? })?): (QuarkWorkerPool?, string?)
 end

@@ -1,0 +1,23 @@
+name = "quark-types-check"
+version = "0.1.0"
+target = "5.4"
+source = "src"
+output = "out/Server"
+generate_declarations = false
+
+[dependencies]
+nanos-world-types = "@nebra-lang/nanos-world"
+quark-types = "file:../../../nebra"
+
+[sides]
+"src/**" = ["server"]
+
+[code]
+import_statement = "Package.Require(%s)"
+import_extension = ".lua"
+
+[rules]
+strict_nil = true
+
+[reflection]
+mode = "none"

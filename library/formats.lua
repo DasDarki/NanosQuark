@@ -136,7 +136,7 @@ function URL.EncodeQuery(parameters) end
 function URL.DecodeQuery(query) end
 
 ---@param url string
----@return { Scheme: string, Username: string, Password: string?, Host: string?, Port: integer?, Path: string, Query: string?, Fragment: string?, Origin: string }?
+---@return { Scheme: string, Username: string?, Password: string?, Host: string?, Port: integer?, Path: string, Query: string?, Fragment: string?, Origin: string }?
 ---@return string? message
 function URL.Parse(url) end
 
@@ -153,6 +153,12 @@ function URL.Join(base, relative) end
 ---@field Children (QuarkXMLElement|string)[]
 local Element = {}
 
+---An XML element to encode, everything but the name is optional.
+---@class QuarkXMLInput
+---@field Name string
+---@field Attributes? table<string, string|number|boolean>
+---@field Children? (QuarkXMLInput|QuarkXMLElement|string|number|boolean)[]
+
 ---@class QuarkXMLModule
 local XML = {}
 
@@ -163,7 +169,7 @@ local XML = {}
 ---@return string? message
 function XML.Decode(input, options, callback) end
 
----@param element QuarkXMLElement
+---@param element QuarkXMLInput|QuarkXMLElement
 ---@param options? { Pretty?: boolean, Indent?: integer, Declaration?: boolean }
 ---@param callback? function
 ---@return string?

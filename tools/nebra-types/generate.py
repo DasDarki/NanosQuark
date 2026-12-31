@@ -2,7 +2,7 @@
 
 import re
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,6 +43,9 @@ OPERATORS = {
     "bnot": "~",
     "call": "()",
 }
+CLASSES_WITHOUT_TASKS = {"QuarkSharedCache", "QuarkSharedRateLimiter"}
+CALLBACK_HINT = "optionally followed by a callback"
+MAXIMUM_ARGUMENTS_BEFORE_CALLBACK = 4
 
 
 class ParseError(Exception):
@@ -280,7 +283,7 @@ def group(kind):
 
 
 def nullable(kind):
-    if kind in ("any", "nil") or kind.endswith("?") or kind.startswith("..."):
+    if kind == "nil" or kind.endswith("?") or kind.startswith("..."):
         return kind
     return f"{group(kind)}?"
 
@@ -490,6 +493,45 @@ def render_function(function, indent, keyword):
     return output
 
 
+def callback_type(function):
+    name, kind, _ = function.parameters[-1]
+    if name == "callback" and "->" in kind:
+        return kind
+    return f"({', '.join(result for result, _ in function.returns)}) -> void"
+
+
+def callback_overloads(function, returns_task):
+    """Splits a function with an optional callback into one overload per way to pass it and one without it.
+
+    The overloads with a callback come first, because `await` takes the first one that fits.
+    """
+    if not function.parameters:
+        return [function]
+    name, _, optional = function.parameters[-1]
+    leading = function.parameters[:-1]
+    if name == "callback" and optional:
+        prefixes = [leading[:-1]] if leading and leading[-1][2] else []
+        prefixes.append(leading)
+        without_callback = replace(function, parameters=leading)
+    elif name == "..." and CALLBACK_HINT in function.parameter_docs[-1][1]:
+        arguments = [(f"argument{index + 1}", "any", False) for index in range(MAXIMUM_ARGUMENTS_BEFORE_CALLBACK)]
+        prefixes = [leading + arguments[:count] for count in range(len(arguments) + 1)]
+        documentation = [(other, text) for other, text in function.parameter_docs if other != "..."]
+        without_callback = replace(function, parameter_docs=documentation)
+    else:
+        return [function]
+    callback = ("callback", callback_type(function), False)
+    returns = [("QuarkTask", "")] if returns_task else []
+    overloads = []
+    for prefix in prefixes:
+        names = {parameter for parameter, _, _ in prefix}
+        documentation = [(other, text) for other, text in function.parameter_docs if other in names]
+        overloads.append(
+            replace(function, parameters=[*prefix, callback], returns=returns, parameter_docs=documentation)
+        )
+    return [*overloads, without_callback]
+
+
 def render_operator(operator, indent):
     parameters = ", ".join(f"{name}: {kind}" for name, kind in operator.parameters)
     return f"{indent}operator {operator.symbol}({parameters}): {operator.result}"
@@ -534,7 +576,8 @@ def render(interfaces, globals_):
                 keyword = "function" if function.method else "static function"
             else:
                 keyword = "method" if function.method else "function"
-            output.extend(render_function(function, "    ", keyword))
+            for overload in callback_overloads(function, interface.name not in CLASSES_WITHOUT_TASKS):
+                output.extend(render_function(overload, "    ", keyword))
         output.append("end")
         output.append("")
     for name, interface in globals_.items():

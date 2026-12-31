@@ -28,4 +28,12 @@ local formula = Quark.Math.Compile("2 * x + 1")
 local value = formula({ x = 3 })
 ```
 
-It requires Nebra 0.5.13 or newer.
+Functions with an optional callback can be awaited:
+
+```lua
+local response, message = await Quark.HTTP.Get("https://api.example.com/")
+```
+
+An `async` function cannot be an HTTP handler itself, because it returns at its first `await`. Call it with `Quark.Await(login, request, response)` in the handler.
+
+It requires Nebra 0.6.0 or newer.

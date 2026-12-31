@@ -49,6 +49,20 @@ jobs:
       - name: Check the Nebra declarations
         run: python3 tools/nebra-types/generate.py --check
 
+      - name: Install Nebra
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.6.0 --repo nebra-lang/nebra --pattern nebra-linux-x64.tar.gz --dir "$RUNNER_TEMP"
+          mkdir -p "$RUNNER_TEMP/nebra"
+          tar xzf "$RUNNER_TEMP/nebra-linux-x64.tar.gz" -C "$RUNNER_TEMP/nebra"
+          echo "$RUNNER_TEMP/nebra" >> "$GITHUB_PATH"
+
+      - name: Use the Nebra declarations
+        run: |
+          (cd tools/nebra-types/check && nebra install && nebra build)
+          target/test-host/host tools/test-host/host.lua target/release tools/nebra-types/check/out 30
+
   windows:
     runs-on: windows-2025
     steps:

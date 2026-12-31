@@ -1,0 +1,111 @@
+import { useRedis } from "./Redis"
+
+declare QuarkTestHost: { Finish: (number) -> void }
+
+local mut failed = 0
+
+local function check(name: string, condition: boolean): void
+  if not condition then
+    failed = failed + 1
+  end
+
+  print((condition and "PASS " or "FAIL ") .. name)
+end
+
+local async function verifyLogin(request: QuarkHTTPRequest, response: QuarkHTTPResponse): void
+  local hash = await Quark.Crypto.Argon2Hash("mellon", { MemoryCost = 64, TimeCost = 1 })
+  if hash == nil then
+    response:Text("no hash", 500)
+    return
+  end
+
+  local valid = await Quark.Crypto.PasswordVerify(request.Query.password, hash)
+  response:Json({ valid = valid })
+end
+
+local async function awaitRequests(server: QuarkHTTPServer): void
+  local url = "http://127.0.0.1:" .. server:GetPort() .. "/login"
+  local response, message = await Quark.HTTP.Get(url .. "?password=mellon")
+  check("await without options: " .. tostring(message), response ~= nil and response.Status == 200)
+  if response ~= nil then
+    check("async handler answers", response:Json().valid == true)
+  end
+
+  local denied = await Quark.HTTP.Get(url, { Query = { password = "friend" } })
+  check("await with options", denied ~= nil and denied:Json().valid == false)
+
+  local missing, problem = await Quark.HTTP.Get("http://127.0.0.1:1/")
+  check("await gives the message of a failure", missing == nil and problem ~= nil)
+end
+
+local async function awaitWork(): void
+  local privateKey, publicKey = await Quark.Crypto.GenerateKeyPair("Ed25519")
+  check("await key pair", publicKey:GetAlgorithm() == privateKey:GetPublicKey():GetAlgorithm())
+
+  local packed = await Quark.Compression.Compress("gzip", "one ring")
+  local unpacked = packed ~= nil and await Quark.Compression.Decompress("auto", packed) or nil
+  check("await compression", unpacked == "one ring")
+
+  local decoded = await Quark.JSON.Decode("[1, 2]")
+  check("await decode", #decoded == 2)
+
+  local image = await Quark.Image.New(2, 2):Encode()
+  check("await with several omitted arguments", image ~= nil and #image > 0)
+
+  local field = await Quark.Pathfinding.Grid(4, 4):FlowField({ X = 1, Y = 1 })
+  check("await object", field ~= nil)
+
+  local doubled = await Quark.Worker.Run("return ... * 2", 21)
+  check("await worker", doubled == 42)
+end
+
+local function useTask(): void
+  local task = Quark.Crypto.BcryptHash("mellon", function(hash: string?, message: string?): void
+    check("cancelled callback is never called", false)
+  end)
+  check("callback in place of the options returns a task", task:Cancel() and task:IsCancelled())
+
+  local other = Quark.Crypto.BcryptHash("mellon", { Cost = 4 }, function(hash: string?, message: string?): void end)
+  check("callback behind the options returns a task", other:Cancel())
+end
+
+local function useResults(): void
+  local url = Quark.URL.Parse("https://example.com/")
+  check("missing user name is nil", url ~= nil and (url.Username ?? "none") == "none")
+
+  local valid, message = Quark.Crypto.HMACVerify("SHA256", "key", "data", "no hex")
+  local promise = Quark.Delay(60000)
+  promise:Catch(function(reason: any): void end)
+  check("cancel a promise without a reason", promise:Cancel())
+  check("invalid MAC gives a message", valid == nil and message ~= nil)
+
+  local text = Quark.XML.Encode({ Name = "ring", Children = { "one", 1, { Name = "gold" } } }, { Declaration = false })
+  check("encode elements without attributes", text == "<ring>one1<gold/></ring>")
+
+  local element = Quark.XML.Decode("<ring/>")
+  if element ~= nil then
+    check("encode a decoded element", Quark.XML.Encode(element, { Declaration = false }) == "<ring/>")
+  end
+end
+
+local async function run(): void
+  local server, message = Quark.HTTP.Listen(0, { Host = "127.0.0.1" })
+  if server == nil then
+    error(tostring(message))
+  end
+
+  server:Get("/login", function(request: QuarkHTTPRequest, response: QuarkHTTPResponse): void
+    Quark.Await(verifyLogin, request, response)
+  end)
+  check("Redis module compiles", type(useRedis) == "function")
+  useTask()
+  useResults()
+  await awaitRequests(server)
+  await awaitWork()
+  server:Close()
+end
+
+run(function(): void
+  print(failed .. " failed")
+  QuarkTestHost.Finish(failed)
+end)
